@@ -7,7 +7,6 @@ addons:
             - libdb5.3-dev
             - libgd-dev
             - libncurses-dev
-            - libpcre3-dev
             - libperl-dev
             - lynx
             - perl

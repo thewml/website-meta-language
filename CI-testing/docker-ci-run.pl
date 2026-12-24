@@ -85,7 +85,6 @@ my $configs = {
                     qw/
                     diffutils
                     gd-devel
-                    gdbm-devel
                     gmp-devel
                     hostname
                     html401-dtds
@@ -109,7 +108,7 @@ my $configs = {
             ],
         }
     ),
-    'debian:12' => Docker::CLI::Wrapper::Container::Config->new(
+    'debian:13' => Docker::CLI::Wrapper::Container::Config->new(
         {
             container                   => "wml_ci_debian",
             install_langpack            => "false",
@@ -134,11 +133,8 @@ EOF
                     libdb5.3-dev
                     libexpat1-dev
                     libgd-dev
-                    libgdbm-compat-dev
-                    libgdbm-dev
                     libncurses-dev
                     libpcre2-dev
-                    libpcre3-dev
                     libperl-dev
                     libpython3-dev
                     libssl-dev
@@ -160,7 +156,7 @@ EOF
             ],
         }
     ),
-    'fedora:41' => Docker::CLI::Wrapper::Container::Config->new(
+    'fedora:45' => Docker::CLI::Wrapper::Container::Config->new(
         {
             container                   => "wml_fedora",
             install_langpack            => "true",
@@ -176,7 +172,6 @@ EOF
                 qw/
                     diffutils
                     gd-devel
-                    gdbm-devel
                     gmp-devel
                     hostname
                     html401-dtds
@@ -185,7 +180,7 @@ EOF
                     libxslt
                     libxslt-devel
                     ncurses-devel
-                    pcre-devel
+                    pcre2-devel
                     perl-LWP-Protocol-https
                     perl-XML-Parser
                     perl-generators
@@ -228,6 +223,14 @@ sub run_config
     my $obj = Docker::CLI::Wrapper::Container->new(
         { container => $container, sys => $sys, }, );
 
+    if ( -f "/etc/fedora-release" )
+    {
+        @{ $obj->docker_cmd_line_prefix } = (
+            @{ $obj->docker_cmd_line_prefix },
+            "--cgroup-manager", "cgroupfs",
+        );
+    }
+
     my @deps = (
         sort { $a cmp $b } (
             qw/
@@ -246,6 +249,7 @@ sub run_config
                 python3-setuptools
                 rsync
                 tidy
+                virtualenv
                 zip
                 /,
             @$sys_deps,
@@ -411,7 +415,12 @@ $locale
 $setup_script_cmd
 which cmp
 pydeps="WebTest appdirs beautifulsoup4 bottle bs4 cssselect lxml numpy pycotap rebookmaker scour soupsieve vnu_validator weasyprint webtest zenfilter"
-sudo -H bash -c "$setup_script_cmd ; `which python3` -m pip install $pip_options \$pydeps"
+pwd
+echo "HOME=\$HOME"
+virtualenv -p `which python3` /python_3_env
+source /python_3_env/bin/activate
+`which python3` -m pip install \$pydeps
+# sudo -H bash -c "$setup_script_cmd ; `which python3` -m pip install $pip_options \$pydeps"
 cpanm --notest Pod::Xhtml
 # For wml
 cpanm --notest Bit::Vector Carp::Always Class::XSAccessor GD Getopt::Long Image::Size List::MoreUtils Path::Tiny Term::ReadKey
